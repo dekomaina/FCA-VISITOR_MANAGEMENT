@@ -6,7 +6,7 @@ import { initiateStk } from "./mpesaController.js";
  */
 export async function createVisitor(req, res) {
   try {
-    let { name, idNumber, carNumber, personToVisit, reason, phone, image } = req.body;
+    let { name, idNumber, carNumber, personToVisit, reason, phone, image, voiceConversation } = req.body;
 
     // Default fallback phone (for testing)
     phone = phone || "0743524067";
@@ -28,6 +28,7 @@ export async function createVisitor(req, res) {
       image,
       paymentStatus: "Pending",
       amount,
+      voiceConversation: voiceConversation || []
     });
 
     // Attempt M-Pesa STK push (non-blocking)

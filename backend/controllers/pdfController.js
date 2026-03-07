@@ -1,6 +1,6 @@
 
 import Visitor from "../models/Visitor.js";
-import { generateVisitorsPDF } from "../utils/pdfGenerator.js";
+import { generateVisitorsPDF, generateSingleVisitorPDF } from "../utils/pdfGenerator.js";
 export async function visitorsPdf(req, res) {
   try {
     // Set headers for binary PDF download
@@ -24,6 +24,32 @@ export async function visitorsPdf(req, res) {
   } catch(err) {
     console.error('PDF Generation Error:', err);
     // Only send error if headers haven't been sent
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        error: 'Failed to generate PDF',
+        details: err.message 
+      });
+    }
+  }
+}
+
+/**
+ * Generate PDF for a single visitor.
+ */
+export async function singleVisitorPdf(req, res) {
+  try {
+    const visitorId = req.params.id;
+    const visitor = await Visitor.findById(visitorId);
+    if (!visitor) {
+      return res.status(404).json({ message: "Visitor not found" });
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=visitor_${visitor.name}.pdf`);
+
+    generateSingleVisitorPDF(res, visitor);
+  } catch(err) {
+    console.error('Single PDF Generation Error:', err);
     if (!res.headersSent) {
       res.status(500).json({ 
         error: 'Failed to generate PDF',

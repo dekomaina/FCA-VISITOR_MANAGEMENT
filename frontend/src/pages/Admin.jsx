@@ -226,19 +226,20 @@ export default function Admin() {
                 <th className="py-2 pr-2">Time In</th>
                 <th className="py-2 pr-2">Time Out</th>
                 <th className="py-2 pr-2 min-w-[120px]">Payment</th>
+                <th className="py-2 pr-2">Voice Log</th>
                 <th className="py-2 pr-2">Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td className="py-3" colSpan="10">
+                  <td className="py-3" colSpan="11">
                     Loading...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td className="py-3" colSpan="10">
+                  <td className="py-3" colSpan="11">
                     No records
                   </td>
                 </tr>
@@ -314,6 +315,23 @@ export default function Admin() {
                           </div>
                         )}
                       </div>
+                    </td>
+
+                    {/* Voice Log */}
+                    <td className="py-2 pr-2">
+                      {v.voiceConversation && v.voiceConversation.length > 0 ? (
+                        <button
+                          onClick={() => {
+                            const log = v.voiceConversation.map(entry => `Q: ${entry.question}\nA: ${entry.response}`).join('\n\n');
+                            alert(`Voice Conversation Log:\n\n${log}`);
+                          }}
+                          className="px-2 py-1 text-sm rounded-lg bg-purple-600 text-white hover:bg-purple-700"
+                        >
+                          View Log ({v.voiceConversation.length})
+                        </button>
+                      ) : (
+                        <span className="text-slate-400">No voice data</span>
+                      )}
                     </td>
 
                     {/* Actions */}

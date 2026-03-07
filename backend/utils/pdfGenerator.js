@@ -208,3 +208,91 @@ export function generateVisitorsPDF(res, visitors = [], { from, to } = {}) {
     }
   }
 }
+
+/** Generate PDF for a single visitor */
+export function generateSingleVisitorPDF(res, visitor) {
+  const doc = new PDFDocument({ size: "A4", margin: 50 });
+  let isFinished = false;
+  let cleanup = null;
+
+  doc.on("error", (err) => {
+    console.error("PDF generation error:", err);
+    if (!res.headersSent) res.status(500).json({ error: "PDF generation failed" });
+    if (cleanup) cleanup();
+  });
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename=visitor_${visitor.name}.pdf`);
+
+  const stream = doc.pipe(res);
+  cleanup = () => {
+    try {
+      if (stream && !stream.closed) stream.end();
+      if (!isFinished && !doc.closed) doc.end();
+    } catch (e) {
+      console.error("Cleanup error:", e);
+    }
+  };
+  res.on("close", cleanup);
+  res.on("error", cleanup);
+
+  try {
+    // Title
+    doc.fontSize(20).text("Visitor Pass", { align: "center" });
+    doc.moveDown(1);
+
+    // Visitor details
+    doc.fontSize(14).font("Helvetica-Bold").text("Name:", 50, doc.y);
+    doc.font("Helvetica").text(visitor.name, 150, doc.y);
+    doc.moveDown(0.5);
+
+    doc.font("Helvetica-Bold").text("ID Number:", 50, doc.y);
+    doc.font("Helvetica").text(visitor.idNumber, 150, doc.y);
+    doc.moveDown(0.5);
+
+    doc.font("Helvetica-Bold").text("Phone:", 50, doc.y);
+    doc.font("Helvetica").text(visitor.phone, 150, doc.y);
+    doc.moveDown(0.5);
+
+    doc.font("Helvetica-Bold").text("Person to Visit:", 50, doc.y);
+    doc.font("Helvetica").text(visitor.personToVisit, 150, doc.y);
+    doc.moveDown(0.5);
+
+    doc.font("Helvetica-Bold").text("Reason:", 50, doc.y);
+    doc.font("Helvetica").text(visitor.reason || "N/A", 150, doc.y);
+    doc.moveDown(0.5);
+
+    doc.font("Helvetica-Bold").text("Time In:", 50, doc.y);
+    doc.font("Helvetica").text(new Date(visitor.timeIn).toLocaleString(), 150, doc.y);
+    doc.moveDown(0.5);
+
+    doc.font("Helvetica-Bold").text("Payment Status:", 50, doc.y);
+    doc.font("Helvetica").text(visitor.paymentStatus, 150, doc.y);
+    doc.moveDown(1);
+
+    // Image if available
+    if (visitor.image) {
+      drawBase64Image(doc, visitor.image, 400, 100, { width: 150, height: 150 });
+    }
+
+    // Voice conversation if available
+    if (visitor.voiceConversation && visitor.voiceConversation.length > 0) {
+      doc.moveDown(2);
+      doc.fontSize(16).font("Helvetica-Bold").text("Voice Conversation Log:", { underline: true });
+      doc.moveDown(0.5);
+      visitor.voiceConversation.forEach((entry, index) => {
+        doc.fontSize(12).font("Helvetica-Bold").text(`Q${index + 1}: ${entry.question}`);
+        doc.font("Helvetica").text(`A: ${entry.response}`);
+        doc.moveDown(0.5);
+      });
+    }
+
+    isFinished = true;
+    doc.end();
+  } catch (err) {
+    console.error("PDF Generation Error:", err);
+    if (!isFinished && !res.headersSent) {
+      res.status(500).json({ error: "Failed to generate PDF" });
+    }
+  }
+}
